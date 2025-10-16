@@ -1,0 +1,160 @@
+﻿@model IEnumerable<PatientRegistration.Models.Patient>
+
+<h4>Patient Management</h4>
+
+<div class="container mt-3">
+    <button class="btn btn-success mb-3" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+        Add New Patient
+    </button>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Patient ID</th>
+                <th>Registration No</th>
+                <th>Name</th>
+                <th>Gender</th>
+                <th>Phone</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var patient in Model)
+            {
+                <tr>
+                    <td>@patient.PatientId</td>
+                    <td>@patient.RegistrationNo</td>
+                    <td>@patient.PatientName</td>
+                    <td>@patient.Gender</td>
+                    <td>@patient.PhoneNo</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick='openEditModal(@Html.Raw(Json.Serialize(patient)))'>Edit</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- ADD PATIENT MODAL -->
+<div class="modal fade" id="addPatientModal" tabindex="-1" aria-labelledby="addPatientLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Patient</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addPatientForm">
+                    <div class="form-group">
+                        <label>Registration No <span class="text-danger">*</span></label>
+                        <input class="form-control" id="AddRegistrationNo" />
+                        <span id="RegNoError" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Full Name <span class="text-danger">*</span></label>
+                        <input class="form-control" id="AddFullName" />
+                        <span id="FullNameError" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Gender <span class="text-danger">*</span></label>
+                        <div>
+                            <input type="radio" name="AddGender" value="Male" /> Male
+                            <input type="radio" name="AddGender" value="Female" /> Female
+                            <input type="radio" name="AddGender" value="Other" /> Other
+                        </div>
+                        <span id="GenderError" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Age <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="AddAge" />
+                        <span id="AgeError" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone <span class="text-danger">*</span></label>
+                        <input class="form-control" id="AddPhone" />
+                        <span id="PhoneError" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Address <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="AddAddress"></textarea>
+                        <span id="AddressError" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Membership <span class="text-danger">*</span></label>
+                        <select id="AddMembershipId" class="form-control">
+                            <option value="">--- Select Membership ---</option>
+                            @foreach (var m in ViewBag.Memberships)
+                            {
+                                <option value="@m.MembershipId">@m.MemberDescription</option>
+                            }
+                        </select>
+                        <span id="MembershipError" class="text-danger"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button class="btn btn-success" id="btnAddPatient">Add Patient</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $("#btnAddPatient").click(function (e) {
+                e.preventDefault();
+
+                $(".form-control").removeClass("input-error");
+                $(".text-danger").text("");
+
+                var hasError = false;
+                var regNo = $("#AddRegistrationNo").val().trim();
+                var fullName = $("#AddFullName").val().trim();
+                var gender = $("input[name='AddGender']:checked").val();
+                var age = $("#AddAge").val();
+                var phone = $("#AddPhone").val().trim();
+                var address = $("#AddAddress").val().trim();
+                var membershipId = $("#AddMembershipId").val();
+
+                if (!regNo) { $("#AddRegistrationNo").addClass("input-error"); $("#RegNoError").text("Registration No required."); hasError = true; }
+                if (!fullName) { $("#AddFullName").addClass("input-error"); $("#FullNameError").text("Full Name required."); hasError = true; }
+                if (!gender) { $("#GenderError").text("Gender required."); hasError = true; }
+                if (!age || parseInt(age) <= 0) { $("#AddAge").addClass("input-error"); $("#AgeError").text("Enter valid age."); hasError = true; }
+                if (!phone) { $("#AddPhone").addClass("input-error"); $("#PhoneError").text("Phone required."); hasError = true; }
+                else if (!/^[0-9]{10}$/.test(phone)) { $("#AddPhone").addClass("input-error"); $("#PhoneError").text("Enter valid 10-digit phone."); hasError = true; }
+                if (!address) { $("#AddAddress").addClass("input-error"); $("#AddressError").text("Address required."); hasError = true; }
+                if (!membershipId) { $("#AddMembershipId").addClass("input-error"); $("#MembershipError").text("Select membership."); hasError = true; }
+
+                if (hasError) return;
+
+                var formData = {
+                    RegistrationNo: regNo,
+                    PatientName: fullName,
+                    Gender: gender,
+                    Age: age,
+                    PhoneNo: phone,
+                    Address: address,
+                    MembershipId: membershipId
+                };
+
+                $.ajax({
+                    type: "POST",
+                    url: "@Url.Action("Create", "PatientModal")",
+                    data: JSON.stringify(formData),
+                    contentType: "application/json",
+                    success: function () {
+                        $("#addPatientModal").modal("hide");
+                        location.reload();
+                    },
+                    error: function () {
+                        alert("Error adding patient.");
+                    }
+                });
+            });
+        });
+    </script>
+}
